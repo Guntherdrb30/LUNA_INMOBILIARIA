@@ -1,0 +1,6 @@
+
+export const MARKETING_PLATFORM_FEE = 0.3
+export const MARKETING_PLATFORMS = ['META'] as const
+export const MARKETING_STATUSES = ['DRAFT', 'PENDING', 'ACTIVE', 'PAUSED', 'COMPLETED', 'REJECTED'] as const
+export const MARKETING_TRANSACTION_TYPES = ['DEPOSIT', 'AD_SPEND', 'PLATFORM_FEE', 'REFUND'] as const
+export const MARKETING_RECHARGE_STATUS = ['PENDING', 'COMPLETED', 'FAILED'] as const

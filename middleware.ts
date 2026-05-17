@@ -1,0 +1,17 @@
+
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+const protectedRoutes = ['/dashboard', '/admin', '/api']
+
+export function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname
+  if (protectedRoutes.some((path) => pathname.startsWith(path))) {
+    return NextResponse.next()
+  }
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: ['/', '/dashboard/:path*', '/admin/:path*', '/api/:path*']
+}

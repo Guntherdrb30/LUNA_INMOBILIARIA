@@ -1,0 +1,12 @@
+
+{
+  "components": [
+    "Header",
+    "Footer",
+    "PublicShell",
+    "DashboardShell",
+    "AdminShell",
+    "PropertyCard",
+    "MarketingWalletCard"
+  ]
+}

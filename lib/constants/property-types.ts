@@ -1,0 +1,3 @@
+
+export const PROPERTY_TYPES = ['HOUSE', 'APARTMENT', 'LAND', 'COMMERCIAL', 'WAREHOUSE', 'OFFICE'] as const
+export const OPERATION_TYPES = ['SALE', 'SHORT_RENT', 'LONG_RENT', 'COMMERCIAL_RENT'] as const

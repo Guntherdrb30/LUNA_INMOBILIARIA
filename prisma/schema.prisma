@@ -1,0 +1,688 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String               @id @default(cuid())
+  name                    String?
+  email                   String               @unique
+  emailVerified           DateTime?
+  passwordHash            String?
+  role                    UserRole             @default(CLIENT)
+  phone                   String?
+  whatsappPhone           String?
+  avatarUrl               String?
+  kycStatus               KycStatus            @default(NOT_STARTED)
+  resetPasswordToken      String?
+  resetPasswordExpires    DateTime?
+  emailVerificationToken  String?
+  isActive                Boolean              @default(true)
+  lastLoginAt             DateTime?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  deletedAt               DateTime?
+
+  properties              Property[]
+  bookings                Booking[]
+  payments                Payment[]
+  favorites               Favorite[]
+  reviews                 Review[]
+  sentMessages            Message[]            @relation("SentMessages")
+  receivedMessages        Message[]            @relation("ReceivedMessages")
+  kycVerifications        KycVerification[]
+  ownedChatConversations  ChatConversation[]   @relation("OwnerConversations")
+  renterChatConversations ChatConversation[]   @relation("RenterConversations")
+  assignedChatConversations ChatConversation[] @relation("AgentConversations")
+  sentChatMessages        ChatMessage[]        @relation("ChatMessageSender")
+  platformFees            PlatformFee[]
+  moderationLogs          ChatModerationLog[]
+  agentReviews            AgentReview[]
+  marketingWallet         MarketingWallet?
+  marketingCampaigns      MarketingCampaign[]
+  marketingTransactions   MarketingTransaction[]
+  marketingFees           MarketingFee[]
+  tokenRecharges          TokenRecharge[]
+  auditLogs               AuditLog[]
+  reviewedKycs            KycVerification[]    @relation("ReviewedKycVerifications")
+
+  @@index([role])
+  @@index([kycStatus])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model Property {
+  id                    String               @id @default(cuid())
+  owner                 User                 @relation(fields: [ownerId], references: [id])
+  ownerId               String
+  title                 String
+  slug                  String               @unique
+  description           String
+  city                  String
+  zone                  String?
+  address               String?
+  propertyType          PropertyType
+  operationType         OperationType
+  status                PropertyStatus      @default(DRAFT)
+  bedrooms              Int?
+  bathrooms             Int?
+  parkingSpaces         Int?
+  areaM2                Float?
+  isVerified            Boolean              @default(false)
+  has3DTour             Boolean              @default(false)
+  ownerBasePriceUsd     Decimal             @db.Decimal(12, 2)
+  publicPriceUsd        Decimal?            @db.Decimal(12, 2)
+  priceVesSnapshot      Decimal?            @db.Decimal(14, 2)
+  platformFeePercentage Decimal?            @db.Decimal(5, 4)
+  platformFeeUsd        Decimal?            @db.Decimal(12, 2)
+  ownerNetUsd           Decimal?            @db.Decimal(12, 2)
+  saleListingMonthlyFeeUsd Decimal?         @db.Decimal(12, 2)
+  saleListingMonthlyFeeVes Decimal?         @db.Decimal(14, 2)
+  allowWhatsappContact  Boolean              @default(false)
+  whatsappContact       String?
+  metaTitle             String?
+  metaDescription       String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  deletedAt             DateTime?
+
+  images                PropertyImage[]
+  videos                PropertyVideo[]
+  bookings              Booking[]
+  payments              Payment[]
+  favorites             Favorite[]
+  reviews               Review[]
+  chatConversations     ChatConversation[]
+  messages              Message[]
+  marketingCampaigns    MarketingCampaign[]
+  platformFees          PlatformFee[]
+  threeDProcessingJobs  ThreeDProcessingJob[]
+
+  @@index([ownerId])
+  @@index([city])
+  @@index([propertyType])
+  @@index([operationType])
+  @@index([status])
+  @@index([isVerified])
+  @@index([has3DTour])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  property   Property @relation(fields: [propertyId], references: [id])
+  propertyId String
+  url        String
+  alt        String?
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId])
+  @@index([order])
+}
+
+model PropertyVideo {
+  id               String           @id @default(cuid())
+  property         Property         @relation(fields: [propertyId], references: [id])
+  propertyId       String
+  url              String
+  type             MediaType
+  processingStatus ProcessingStatus @default(PENDING)
+  processingJobId  String?
+  metadata         Json?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([propertyId])
+  @@index([type])
+  @@index([processingStatus])
+}
+
+model Booking {
+  id                    String          @id @default(cuid())
+  property              Property        @relation(fields: [propertyId], references: [id])
+  propertyId            String
+  user                  User            @relation(fields: [userId], references: [id])
+  userId                String
+  startDate             DateTime?
+  endDate               DateTime?
+  status                BookingStatus   @default(PENDING)
+  amountUsd             Decimal         @db.Decimal(12, 2)
+  amountVes             Decimal?        @db.Decimal(14, 2)
+  paymentCurrency       PaymentCurrency
+  exchangeRate          Decimal?        @db.Decimal(12, 4)
+  markupPercentage      Decimal?        @db.Decimal(5, 4)
+  platformFeePercentage Decimal?        @db.Decimal(5, 4)
+  platformFeeUsd        Decimal?        @db.Decimal(12, 2)
+  ownerNetUsd           Decimal?        @db.Decimal(12, 2)
+  rateExpiresAt         DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  deletedAt             DateTime?
+
+  payments              Payment[]
+  platformFee           PlatformFee?
+
+  @@index([propertyId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Payment {
+  id                String          @id @default(cuid())
+  booking           Booking?        @relation(fields: [bookingId], references: [id])
+  bookingId         String?
+  property          Property?       @relation(fields: [propertyId], references: [id])
+  propertyId        String?
+  user              User            @relation(fields: [userId], references: [id])
+  userId            String
+  grossAmountUsd    Decimal         @db.Decimal(12, 2)
+  grossAmountVes    Decimal?        @db.Decimal(14, 2)
+  platformFeeUsd    Decimal?        @db.Decimal(12, 2)
+  platformFeeVes    Decimal?        @db.Decimal(14, 2)
+  ownerNetUsd       Decimal?        @db.Decimal(12, 2)
+  ownerNetVes       Decimal?        @db.Decimal(14, 2)
+  currency          PaymentCurrency
+  method            PaymentMethod
+  status            PaymentStatus   @default(PENDING)
+  reference         String?
+  receiptUrl        String?
+  exchangeRate      Decimal?        @db.Decimal(12, 4)
+  markupPercentage  Decimal?        @db.Decimal(5, 4)
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
+
+  @@index([bookingId])
+  @@index([propertyId])
+  @@index([userId])
+  @@index([status])
+  @@index([currency])
+  @@index([method])
+  @@index([createdAt])
+}
+
+model PlatformFee {
+  id                    String          @id @default(cuid())
+  property              Property?       @relation(fields: [propertyId], references: [id])
+  propertyId            String?
+  booking               Booking?        @relation(fields: [bookingId], references: [id])
+  bookingId             String?         @unique
+  owner                 User            @relation(fields: [ownerId], references: [id])
+  ownerId               String
+  grossAmountUsd        Decimal         @db.Decimal(12, 2)
+  grossAmountVes        Decimal?        @db.Decimal(14, 2)
+  platformFeePercentage Decimal         @db.Decimal(5, 4)
+  platformFeeUsd        Decimal         @db.Decimal(12, 2)
+  platformFeeVes        Decimal?        @db.Decimal(14, 2)
+  ownerNetUsd           Decimal         @db.Decimal(12, 2)
+  ownerNetVes           Decimal?        @db.Decimal(14, 2)
+  currency              PaymentCurrency
+  createdAt             DateTime        @default(now())
+
+  @@index([propertyId])
+  @@index([bookingId])
+  @@index([ownerId])
+  @@index([createdAt])
+}
+
+model PricingSettings {
+  id                          String             @id @default(cuid())
+  exchangeRateUsdToVes        Decimal            @db.Decimal(12, 4)
+  exchangeRateSource          ExchangeRateSource @default(MANUAL)
+  markupPercentage            Decimal            @db.Decimal(5, 4)
+  rentalPlatformFeePercentage Decimal            @db.Decimal(5, 4)
+  saleListingMonthlyFeeUsd    Decimal            @db.Decimal(12, 2)
+  saleListingMonthlyFeeVes    Decimal?           @db.Decimal(14, 2)
+  marketingPlatformFeePercentage Decimal         @db.Decimal(5, 4)
+  autoUpdateEnabled           Boolean            @default(false)
+  saleListingBillingEnabled   Boolean            @default(true)
+  rentalFeeEnabled            Boolean            @default(true)
+  lastUpdatedAt               DateTime?
+  createdAt                   DateTime            @default(now())
+  updatedAt                   DateTime            @updatedAt
+
+  @@index([exchangeRateSource])
+  @@index([updatedAt])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  property   Property @relation(fields: [propertyId], references: [id])
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  property   Property @relation(fields: [propertyId], references: [id])
+  propertyId String
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([propertyId])
+  @@index([userId])
+  @@index([rating])
+}
+
+model KycVerification {
+  id                 String    @id @default(cuid())
+  user               User      @relation(fields: [userId], references: [id])
+  userId             String
+  documentType       String
+  documentUrl        String?
+  propertyDocumentUrl String?
+  selfieUrl          String?
+  status             KycStatus @default(PENDING)
+  notes              String?
+  reviewedBy         User?     @relation("ReviewedKycVerifications", fields: [reviewedById], references: [id])
+  reviewedById       String?
+  reviewedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ChatConversation {
+  id              String          @id @default(cuid())
+  property        Property        @relation(fields: [propertyId], references: [id])
+  propertyId      String
+  renter          User            @relation("RenterConversations", fields: [renterId], references: [id])
+  renterId        String
+  owner           User            @relation("OwnerConversations", fields: [ownerId], references: [id])
+  ownerId         String
+  assignedAgent   User?           @relation("AgentConversations", fields: [assignedAgentId], references: [id])
+  assignedAgentId String?
+  status          ChatStatus      @default(ACTIVE)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+
+  messages        ChatMessage[]
+  moderationLogs  ChatModerationLog[]
+  agentReviews    AgentReview[]
+
+  @@index([propertyId])
+  @@index([renterId])
+  @@index([ownerId])
+  @@index([assignedAgentId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ChatMessage {
+  id             String         @id @default(cuid())
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id])
+  conversationId String
+  sender         User           @relation("ChatMessageSender", fields: [senderId], references: [id])
+  senderId       String
+  content        String
+  status         MessageStatus  @default(SENT)
+  blockedReason  String?
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ChatModerationLog {
+  id              String   @id @default(cuid())
+  conversation    ChatConversation @relation(fields: [conversationId], references: [id])
+  conversationId  String
+  sender          User     @relation(fields: [senderId], references: [id])
+  senderId        String
+  originalContent String
+  blockedReason   String
+  createdAt       DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+model AgentReview {
+  id             String          @id @default(cuid())
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id])
+  conversationId String
+  agent          User            @relation(fields: [agentId], references: [id])
+  agentId        String
+  status         String
+  notes          String?
+  createdAt      DateTime        @default(now())
+
+  @@index([conversationId])
+  @@index([agentId])
+  @@index([createdAt])
+}
+
+model Message {
+  id         String    @id @default(cuid())
+  sender     User      @relation("SentMessages", fields: [senderId], references: [id])
+  senderId   String
+  receiver   User      @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  receiverId String
+  property   Property? @relation(fields: [propertyId], references: [id])
+  propertyId String?
+  content    String
+  createdAt  DateTime  @default(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([propertyId])
+  @@index([createdAt])
+}
+
+model MarketingWallet {
+  id                String                 @id @default(cuid())
+  user              User                   @relation(fields: [userId], references: [id])
+  userId            String                 @unique
+  balanceUsd        Decimal                @db.Decimal(12, 2) @default("0")
+  totalDepositedUsd Decimal                @db.Decimal(12, 2) @default("0")
+  totalSpentUsd     Decimal                @db.Decimal(12, 2) @default("0")
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  transactions      MarketingTransaction[]
+  tokenRecharges    TokenRecharge[]
+
+  @@index([userId])
+}
+
+model MarketingTransaction {
+  id          String                    @id @default(cuid())
+  wallet      MarketingWallet           @relation(fields: [walletId], references: [id])
+  walletId    String
+  user        User                      @relation(fields: [userId], references: [id])
+  userId      String
+  type        MarketingTransactionType
+  amountUsd   Decimal                   @db.Decimal(12, 2)
+  description String?
+  createdAt   DateTime                  @default(now())
+
+  @@index([walletId])
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model MarketingCampaign {
+  id                   String            @id @default(cuid())
+  property             Property          @relation(fields: [propertyId], references: [id])
+  propertyId           String
+  owner                User              @relation(fields: [ownerId], references: [id])
+  ownerId              String
+  title                String
+  objective            String?
+  platform             CampaignPlatform  @default(META)
+  status               CampaignStatus    @default(DRAFT)
+  dailyBudgetUsd       Decimal?          @db.Decimal(12, 2)
+  totalBudgetUsd       Decimal           @db.Decimal(12, 2)
+  spentUsd             Decimal           @db.Decimal(12, 2) @default("0")
+  impressions          Int               @default(0)
+  clicks               Int               @default(0)
+  leads                Int               @default(0)
+  startedAt            DateTime?
+  endedAt              DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  fee                  MarketingFee?
+
+  @@index([propertyId])
+  @@index([ownerId])
+  @@index([platform])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model MarketingFee {
+  id                    String            @id @default(cuid())
+  campaign              MarketingCampaign @relation(fields: [campaignId], references: [id])
+  campaignId            String            @unique
+  owner                 User              @relation(fields: [ownerId], references: [id])
+  ownerId               String
+  grossAmountUsd        Decimal           @db.Decimal(12, 2)
+  platformFeePercentage Decimal           @db.Decimal(5, 4)
+  platformFeeUsd        Decimal           @db.Decimal(12, 2)
+  adBudgetUsd           Decimal           @db.Decimal(12, 2)
+  createdAt             DateTime          @default(now())
+
+  @@index([campaignId])
+  @@index([ownerId])
+  @@index([createdAt])
+}
+
+model TokenRecharge {
+  id            String         @id @default(cuid())
+  wallet        MarketingWallet @relation(fields: [walletId], references: [id])
+  walletId      String
+  user          User           @relation(fields: [userId], references: [id])
+  userId        String
+  amountUsd     Decimal        @db.Decimal(12, 2)
+  amountVes     Decimal?       @db.Decimal(14, 2)
+  paymentMethod PaymentMethod
+  status        PaymentStatus  @default(PENDING)
+  reference     String?
+  receiptUrl    String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([walletId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String    @id @default(cuid())
+  user       User?     @relation(fields: [userId], references: [id])
+  userId     String?
+  action     AuditAction
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model ThreeDProcessingJob {
+  id             String            @id @default(cuid())
+  property       Property          @relation(fields: [propertyId], references: [id])
+  propertyId     String
+  sourceVideoUrl String
+  outputUrl      String?
+  status         ProcessingStatus  @default(PENDING)
+  provider       String?
+  metadata       Json?
+  errorMessage   String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([propertyId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  CLIENT
+  OWNER
+  AGENT
+  ADMIN
+  ROOT
+}
+
+enum KycStatus {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PropertyType {
+  HOUSE
+  APARTMENT
+  LAND
+  COMMERCIAL
+  WAREHOUSE
+  OFFICE
+}
+
+enum OperationType {
+  SALE
+  SHORT_RENT
+  LONG_RENT
+  COMMERCIAL_RENT
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  REJECTED
+  SOLD
+  RENTED
+  PAUSED
+  ARCHIVED
+}
+
+enum MediaType {
+  IMAGE
+  RAW_VIDEO
+  CINEMATIC_VIDEO
+  THREE_D_TOUR
+  DOCUMENT
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  UNDER_REVIEW
+  PAID
+  REJECTED
+  REFUNDED
+  FAILED
+}
+
+enum PaymentCurrency {
+  USD
+  VES
+}
+
+enum PaymentMethod {
+  PAGO_MOVIL
+  TRANSFERENCIA_BANCARIA
+  ZELLE
+  USDT
+  BINANCE_PAY
+  PAYPAL
+  STRIPE
+  MANUAL
+}
+
+enum ExchangeRateSource {
+  MANUAL
+  BCV
+  PARALLEL
+  AVERAGE
+}
+
+enum ChatStatus {
+  ACTIVE
+  CLOSED
+  UNDER_REVIEW
+}
+
+enum MessageStatus {
+  SENT
+  BLOCKED
+  REVIEW_PENDING
+}
+
+enum CampaignPlatform {
+  META
+  INSTAGRAM
+  FACEBOOK
+  TIKTOK
+  GOOGLE
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING
+  ACTIVE
+  PAUSED
+  COMPLETED
+  REJECTED
+}
+
+enum MarketingTransactionType {
+  DEPOSIT
+  AD_SPEND
+  PLATFORM_FEE
+  REFUND
+  ADJUSTMENT
+}
+
+enum AuditAction {
+  USER_CREATED
+  USER_UPDATED
+  PROPERTY_CREATED
+  PROPERTY_UPDATED
+  PROPERTY_APPROVED
+  PROPERTY_REJECTED
+  PAYMENT_CREATED
+  PAYMENT_APPROVED
+  PAYMENT_REJECTED
+  KYC_SUBMITTED
+  KYC_APPROVED
+  KYC_REJECTED
+  CHAT_MESSAGE_BLOCKED
+  PRICING_UPDATED
+  MARKETING_RECHARGE
+  MARKETING_CAMPAIGN_CREATED
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
